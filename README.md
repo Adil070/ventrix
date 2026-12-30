@@ -5,15 +5,33 @@ Multi-tenant ERP covering invoicing, double-entry accounting, inventory and GST.
 ## Architecture
 
 ```mermaid
-flowchart LR
-  Web[Next.js web app] --> API[Express API]
-  API --> MW[Auth, tenant and rate limit middleware]
-  MW --> Mod[Business modules]
-  Mod --> DB[(PostgreSQL via Prisma)]
-  Mod --> Cache[(Redis cache)]
-  Mod --> Files[(S3 or MinIO files)]
-  Mod --> Queue[Bull email queue]
-  Queue --> Mail[SMTP]
+flowchart TB
+  subgraph FE[Frontend: Next.js]
+    UI[Pages and components]
+    State[Zustand and TanStack Query]
+    Client[Axios API client]
+    UI --> State --> Client
+  end
+  subgraph BE[Backend: Express]
+    MW[Auth, tenant and rate limit middleware]
+    Mod[Business modules]
+    ORM[Prisma ORM]
+    Queue[Bull email queue]
+    MW --> Mod
+    Mod --> ORM
+    Mod --> Queue
+  end
+  subgraph Data[Data and services]
+    DB[(PostgreSQL)]
+    Cache[(Redis)]
+    Files[(S3 or MinIO)]
+    Mail[SMTP]
+  end
+  Client -->|REST| MW
+  ORM --> DB
+  Mod --> Cache
+  Mod --> Files
+  Queue --> Mail
 ```
 
 The API is a modular monolith. Each business area has its own folder.
